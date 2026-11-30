@@ -1,0 +1,48 @@
+services:
+
+  mongo:
+    image: mongo:7.0
+    container_name: polyglotmesh-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: polyglotmesh
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./polyglotmesh-backend
+      dockerfile: Dockerfile
+    container_name: polyglotmesh-backend
+    depends_on:
+      - mongo
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/polyglotmesh
+      BACKEND_PORT: 8080
+      EXECUTION_TIMEOUT_MS: ${EXECUTION_TIMEOUT_MS:-5000}
+      EXECUTION_STATEMENT_LIMIT: ${EXECUTION_STATEMENT_LIMIT:-500000}
+      MAX_CODE_BYTES: ${MAX_CODE_BYTES:-65536}
+      MAX_OUTPUT_BYTES: ${MAX_OUTPUT_BYTES:-131072}
+      EXECUTION_WORKER_THREADS: ${EXECUTION_WORKER_THREADS:-4}
+      EXECUTION_MAX_QUEUED_TASKS: ${EXECUTION_MAX_QUEUED_TASKS:-64}
+      CONTAINER_ISOLATION_ENABLED: ${CONTAINER_ISOLATION_ENABLED:-false}
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./polyglotmesh-frontend
+      dockerfile: Dockerfile
+    container_name: polyglotmesh-frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
