@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: polyglotmesh-backend
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/polyglotmesh}
+
+server:
+  port: ${BACKEND_PORT:8080}
+
+polyglotmesh:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  execution:
+    timeout-ms: ${EXECUTION_TIMEOUT_MS:5000}
+    statement-limit: ${EXECUTION_STATEMENT_LIMIT:500000}
+    max-code-bytes: ${MAX_CODE_BYTES:65536}
+    max-output-bytes: ${MAX_OUTPUT_BYTES:131072}
+    worker-threads: ${EXECUTION_WORKER_THREADS:4}
+    max-queued-tasks: ${EXECUTION_MAX_QUEUED_TASKS:64}
+    container-isolation-enabled: ${CONTAINER_ISOLATION_ENABLED:false}
+    container-worker-image: ${CONTAINER_WORKER_IMAGE:ghcr.io/graalvm/jdk-community:21}
+    benchmark-service-url: ${BENCHMARK_SERVICE_URL:http://localhost:8090}
+
+logging:
+  level:
+    com.polyglotmesh: INFO
