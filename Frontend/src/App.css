@@ -371,44 +371,155 @@
   text-transform: uppercase;
 }
 
-.language-select-wrap {
+
+.language-dropdown {
   position: relative;
+  z-index: 30;
+  width: 190px;
+  max-width: 100%;
+}
+
+.language-dropdown-trigger {
+  width: 100%;
+  min-height: 40px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 174px;
-  height: 34px;
-  padding: 0 11px;
+  gap: 10px;
+  padding: 0 13px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 11px;
   background: var(--panel2);
-  transition: border-color .18s ease, box-shadow .18s ease;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease, transform .2s ease;
 }
 
-.language-select-wrap:focus-within {
+.language-dropdown-trigger:hover,
+.language-dropdown.is-open .language-dropdown-trigger {
   border-color: #6c9cff;
-  box-shadow: 0 0 0 3px rgba(108, 156, 255, .14);
+  box-shadow: 0 0 0 3px rgba(108, 156, 255, .13);
 }
 
-.language-select {
-  width: 100%;
+.language-dropdown-trigger:active {
+  transform: scale(.99);
+}
+
+.language-dropdown-value {
+  flex: 1;
   min-width: 0;
-  height: 100%;
-  appearance: none;
+  font-weight: 600;
+}
+
+.language-option-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--language-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--language-color) 15%, transparent);
+}
+
+.language-dropdown-chevron {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .22s ease;
+}
+
+.language-dropdown.is-open .language-dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.language-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, .18), 0 3px 9px rgba(15, 23, 42, .07);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px) scale(.97);
+  transform-origin: top center;
+  transition: opacity .19s ease, transform .19s ease, visibility .19s ease;
+}
+
+.language-dropdown.is-open .language-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.language-dropdown-option {
+  width: 100%;
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 10px;
   border: 0;
-  outline: 0;
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 11px;
+  text-align: left;
   cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
 }
 
-.language-select option {
-  background: var(--panel);
-  color: var(--text);
+.language-dropdown-option:hover {
+  background: var(--hover, rgba(108, 156, 255, .10));
+  transform: translateX(2px);
 }
 
+.language-dropdown-option.selected {
+  background: rgba(59, 130, 246, .10);
+}
+
+.language-option-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.language-option-name {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.language-option-extension {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.language-option-check {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #3984ea;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.language-dropdown button:focus-visible {
+  outline: 2px solid #6c9cff;
+  outline-offset: 2px;
+}
 .language-toolbar-spacer {
   flex: 1;
 }
@@ -2230,5 +2341,27 @@ textarea:focus-visible {
   .brand-copy small {
     font-size: 5px;
     letter-spacing: 0.65px;
+  }
+}
+
+
+@media (max-width: 560px) {
+  .language-picker {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .language-dropdown {
+    width: min(190px, 62%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-dropdown-trigger,
+  .language-dropdown-chevron,
+  .language-dropdown-menu,
+  .language-dropdown-option {
+    transition: none !important;
   }
 }

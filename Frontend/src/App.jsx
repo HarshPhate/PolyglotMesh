@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import './App.css'
 
 const initialCode = {
@@ -25,6 +25,81 @@ function createProjectItemId(type) {
   projectItemSequence += 1
   return `${type}-${Date.now()}-${projectItemSequence}`
 }
+
+
+function LanguageDropdown({ language, onLanguageChange }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const dropdownRef = useRef(null)
+  const selectedLanguage = languageMeta[language]
+
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false)
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === 'Escape') setIsOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
+
+  function selectLanguage(key) {
+    onLanguageChange(key)
+    setIsOpen(false)
+  }
+
+  return (
+    <div className={`language-dropdown ${isOpen ? 'is-open' : ''}`} ref={dropdownRef}>
+      <button
+        type="button"
+        className="language-dropdown-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-label={`Selected language: ${selectedLanguage.label}`}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <span className="language-option-dot" style={{ '--language-color': selectedLanguage.color }} />
+        <span className="language-dropdown-value">{selectedLanguage.label}</span>
+        <svg className="language-dropdown-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+
+      <div className="language-dropdown-menu" role="listbox" aria-label="Choose programming language">
+        {Object.entries(languageMeta).map(([key, meta]) => (
+          <button
+            type="button"
+            role="option"
+            aria-selected={language === key}
+            className={`language-dropdown-option ${language === key ? 'selected' : ''}`}
+            key={key}
+            onClick={() => selectLanguage(key)}
+          >
+            <span className="language-option-dot" style={{ '--language-color': meta.color }} />
+            <span className="language-option-copy">
+              <span className="language-option-name">{meta.label}</span>
+              <span className="language-option-extension">.{meta.ext} source file</span>
+            </span>
+            {language === key && (
+              <svg className="language-option-check" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m3 8 3.1 3.1L13 4.5" />
+              </svg>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 
 function App() {
   const [page, setPage] = useState('editor')
@@ -328,25 +403,14 @@ function App() {
           <section className="language-toolbar" aria-label="Editor language selection">
             <div className="language-picker">
               <label className="language-picker-label" htmlFor="editor-language">Language</label>
-              <div className="language-select-wrap">
-                <span className="language-dot" style={{ background: currentMeta.color }} aria-hidden="true" />
-                <select
-                  id="editor-language"
-                  className="language-select"
-                  value={language}
-                  onChange={(event) => {
-                    const selectedLanguage = event.target.value
-                    setLanguage(selectedLanguage)
-                    setActiveTab('output')
-                    setOutput([`Ready. ${languageMeta[selectedLanguage].label} selected.`])
-                  }}
-                  aria-label="Select programming language"
-                >
-                  {Object.entries(languageMeta).map(([key, meta]) => (
-                    <option key={key} value={key}>{meta.label}</option>
-                  ))}
-                </select>
-              </div>
+              <LanguageDropdown
+                language={language}
+                onLanguageChange={(selectedLanguage) => {
+                  setLanguage(selectedLanguage)
+                  setActiveTab('output')
+                  setOutput([`Ready. ${languageMeta[selectedLanguage].label} selected.`])
+                }}
+              />
             </div>
             <span className="language-toolbar-spacer" />
             
