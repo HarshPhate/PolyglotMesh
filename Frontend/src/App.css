@@ -1762,6 +1762,22 @@ textarea:focus-visible {
   background: rgba(215, 121, 86, .13);
 }
 
+.tree-file-icon.c,
+.tree-file-icon.cpp {
+  color: #659ad2;
+  background: rgba(101, 154, 210, .14);
+}
+
+.tree-file-icon.csharp {
+  color: #9b75d7;
+  background: rgba(155, 117, 215, .14);
+}
+
+.tree-file-icon.typescript {
+  color: #3178c6;
+  background: rgba(49, 120, 198, .14);
+}
+
 .tree-item-name {
   display: block;
   flex: 1 1 auto;

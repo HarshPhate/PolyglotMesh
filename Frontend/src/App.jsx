@@ -5,12 +5,20 @@ const initialCode = {
   javascript: `// Welcome to PolyglotMesh\n// Write JavaScript and press Run\n\nconst message = "Hello from JavaScript!";\nconsole.log(message);\nconsole.log(10 + 20);`,
   python: `# Welcome to PolyglotMesh\n# Write Python and press Run\n\nmessage = "Hello from Python!"\nprint(message)\nprint(10 + 20)`,
   java: `// Welcome to PolyglotMesh\n// Write Java and press Run\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello from Java!");\n        System.out.println(10 + 20);\n    }\n}`,
+  c: `// Welcome to PolyglotMesh\n// Write C code here\n\n#include <stdio.h>\n\nint main(void) {\n    printf("Hello from C!\\n");\n    printf("%d\\n", 10 + 20);\n    return 0;\n}`,
+  cpp: `// Welcome to PolyglotMesh\n// Write C++ code here\n\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello from C++!" << endl;\n    cout << 10 + 20 << endl;\n    return 0;\n}`,
+  csharp: `// Welcome to PolyglotMesh\n// Write C# code here\n\nusing System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine("Hello from C#!");\n        Console.WriteLine(10 + 20);\n    }\n}`,
+  typescript: `// Welcome to PolyglotMesh\n// Write TypeScript code here\n\nconst message: string = "Hello from TypeScript!";\nconsole.log(message);\nconsole.log(10 + 20);`,
 }
 
 const languageMeta = {
-  javascript: { label: 'JavaScript', ext: 'js', color: '#e9bd4b' },
-  python: { label: 'Python', ext: 'py', color: '#5c9fe6' },
-  java: { label: 'Java', ext: 'java', color: '#e58b58' },
+  javascript: { label: 'JavaScript', ext: 'js', color: '#e9bd4b', short: 'JS' },
+  python: { label: 'Python', ext: 'py', color: '#5c9fe6', short: 'PY' },
+  java: { label: 'Java', ext: 'java', color: '#e58b58', short: 'J' },
+  c: { label: 'C', ext: 'c', color: '#659ad2', short: 'C' },
+  cpp: { label: 'C++', ext: 'cpp', color: '#659ad2', short: 'C++' },
+  csharp: { label: 'C#', ext: 'cs', color: '#9b75d7', short: 'C#' },
+  typescript: { label: 'TypeScript', ext: 'ts', color: '#3178c6', short: 'TS' },
 }
 
 const navGroups = [
@@ -195,9 +203,9 @@ function App() {
     if (!name?.trim()) return
     const trimmedName = name.trim()
     const extension = trimmedName.split('.').pop().toLowerCase()
-    const languageForFile = extension === 'py' ? 'python' : extension === 'java' ? 'java' : extension === 'js' ? 'javascript' : null
+    const languageForFile = ({ py: 'python', java: 'java', js: 'javascript', c: 'c', cpp: 'cpp', cs: 'csharp', ts: 'typescript' })[extension] || null
     if (!languageForFile) {
-      notify('Use a .js, .py or .java file extension')
+      notify('Use a supported file extension: .js, .py, .java, .c, .cpp, .cs or .ts')
       return
     }
     const file = {
@@ -300,7 +308,7 @@ function App() {
         {files.map((file) => (
           <div className={`file-tree-row file-row ${activeFileId === file.id ? 'selected' : ''}`} style={{ '--tree-depth': depth }} key={file.id}>
             <button className="file-tree-main" onClick={() => openProjectFile(file)} title={`Open ${file.name}`}>
-              <span className={`tree-file-icon ${file.language}`} aria-hidden="true">{file.language === 'python' ? 'PY' : file.language === 'java' ? 'J' : 'JS'}</span>
+              <span className={`tree-file-icon ${file.language}`} aria-hidden="true">{languageMeta[file.language]?.short || 'FILE'}</span>
               <span className="tree-item-name">{file.name}</span>
             </button>
             <div className="file-tree-actions">
@@ -338,7 +346,7 @@ function App() {
             try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
           } else lines.push(value)
         })
-      } else {
+      } else if (language === 'java') {
         const strings = [...code.matchAll(/System\.out\.println\((.*?)\)/g)]
         strings.forEach((match) => {
           const value = match[1].trim()
@@ -347,6 +355,10 @@ function App() {
             try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
           } else lines.push(value)
         })
+      } else {
+        setOutput([`${currentMeta.label} is selected. Connect its compiler/runtime endpoint to enable execution. The editor and file support are ready.`])
+        setRunState('idle')
+        return
       }
       const time = Number((Math.random() * 7 + 2).toFixed(2))
       const result = lines.length ? lines : ['Program finished with no captured output.']
@@ -420,7 +432,7 @@ function App() {
           <section className="bottom-stats"><div className="stat-card"><span className="stat-icon blue">◷</span><div><small>Last execution</small><strong>{runs[0] ? `${runs[0].time} ms` : '—'}</strong></div></div><div className="stat-card"><span className="stat-icon purple">▣</span><div><small>Memory used</small><strong>{runs.length ? '24.8 MB' : '—'}</strong></div></div><div className="stat-card"><span className="stat-icon green">✓</span><div><small>Execution status</small><strong>{runState === 'success' ? 'Successful' : runState === 'running' ? 'Running' : 'Waiting'}</strong></div></div><div className="stat-card"><span className="stat-icon amber">⌁</span><div><small>Runtime</small><strong>Runtime preview</strong></div></div></section>
         </>}
 
-        {page === 'dashboard' && <><section className="page-heading"><div><div className="eyebrow">WORKSPACE SUMMARY</div><h1>Overview</h1><p>Welcome back. Here's what's happening in your workspace.</p></div><button className="run-button" onClick={() => setPage('editor')}>Open Editor →</button></section><div className="dashboard-grid"><div className="overview-card accent-card"><div className="card-kicker">ACTIVE WORKSPACE</div><h2>{projectName}</h2><p>Your multi-language development environment is ready.</p><div className="language-pills">{Object.keys(languageMeta).map((key) => <span key={key}><i style={{ background: languageMeta[key].color }}/>{languageMeta[key].label}</span>)}</div><button className="light-button" onClick={() => setPage('editor')}>Continue coding →</button></div><div className="metric-tile"><small>Total executions</small><strong>{executionCount}</strong><span>Across all languages</span></div><div className="metric-tile"><small>Average execution</small><strong>{averageTime} <em>ms</em></strong><span>Runtime duration</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Successful runs</span></div><div className="content-card recent-card"><div className="card-header"><h3>Recent executions</h3><button onClick={() => setPage('history')}>View history →</button></div>{runs.length ? runs.slice(0, 5).map((run) => <div className="history-row" key={run.id}><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span><div><strong>{run.language} execution</strong><small>{run.date}</small></div><span className="success-tag">{run.status}</span><b>{run.time} ms</b></div>) : <div className="empty-state"><span>⌘</span><strong>No executions yet</strong><small>Run your first program in the Code Editor.</small><button className="secondary-button" onClick={() => setPage('editor')}>Open editor</button></div>}</div><div className="content-card runtime-overview"><div className="card-header"><h3>Runtime environment</h3><span className="ready-pill">● Ready</span></div><div className="runtime-detail"><span>Execution engine</span><strong>GraalVM Polyglot</strong></div><div className="runtime-detail"><span>Execution isolation</span><strong>Backend integration pending</strong></div><div className="runtime-detail"><span>Supported interfaces</span><strong>3 languages</strong></div><small className="muted-note">Runtime details shown here are illustrative until connected to the backend.</small></div></div></>}
+        {page === 'dashboard' && <><section className="page-heading"><div><div className="eyebrow">WORKSPACE SUMMARY</div><h1>Overview</h1><p>Welcome back. Here's what's happening in your workspace.</p></div><button className="run-button" onClick={() => setPage('editor')}>Open Editor →</button></section><div className="dashboard-grid"><div className="overview-card accent-card"><div className="card-kicker">ACTIVE WORKSPACE</div><h2>{projectName}</h2><p>Your multi-language development environment is ready.</p><div className="language-pills">{Object.keys(languageMeta).map((key) => <span key={key}><i style={{ background: languageMeta[key].color }}/>{languageMeta[key].label}</span>)}</div><button className="light-button" onClick={() => setPage('editor')}>Continue coding →</button></div><div className="metric-tile"><small>Total executions</small><strong>{executionCount}</strong><span>Across all languages</span></div><div className="metric-tile"><small>Average execution</small><strong>{averageTime} <em>ms</em></strong><span>Runtime duration</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Successful runs</span></div><div className="content-card recent-card"><div className="card-header"><h3>Recent executions</h3><button onClick={() => setPage('history')}>View history →</button></div>{runs.length ? runs.slice(0, 5).map((run) => <div className="history-row" key={run.id}><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span><div><strong>{run.language} execution</strong><small>{run.date}</small></div><span className="success-tag">{run.status}</span><b>{run.time} ms</b></div>) : <div className="empty-state"><span>⌘</span><strong>No executions yet</strong><small>Run your first program in the Code Editor.</small><button className="secondary-button" onClick={() => setPage('editor')}>Open editor</button></div>}</div><div className="content-card runtime-overview"><div className="card-header"><h3>Runtime environment</h3><span className="ready-pill">● Ready</span></div><div className="runtime-detail"><span>Execution engine</span><strong>GraalVM Polyglot</strong></div><div className="runtime-detail"><span>Execution isolation</span><strong>Backend integration pending</strong></div><div className="runtime-detail"><span>Supported interfaces</span><strong>7 languages</strong></div><small className="muted-note">Runtime details shown here are illustrative until connected to the backend.</small></div></div></>}
 
         {page === 'history' && <><section className="page-heading"><div><div className="eyebrow">ACTIVITY</div><h1>Execution History</h1><p>Review recent program runs in this workspace.</p></div><button className="secondary-button" onClick={() => { setRuns([]); notify('Local history cleared') }}>Clear history</button></section><section className="content-card table-card"><div className="table-head"><h3>Recent runs</h3><span>{runs.length} executions</span></div>{runs.length ? <table><thead><tr><th>LANGUAGE</th><th>DATE / TIME</th><th>DURATION</th><th>STATUS</th></tr></thead><tbody>{runs.map((run) => <tr key={run.id}><td><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span>{run.language}</td><td>{run.date}</td><td>{run.time} ms</td><td><span className="success-tag">{run.status}</span></td></tr>)}</tbody></table> : <div className="empty-state"><span>◷</span><strong>No execution history</strong><small>Your completed code runs will appear here.</small><button className="secondary-button" onClick={() => setPage('editor')}>Go to editor</button></div>}</section></>}
 
