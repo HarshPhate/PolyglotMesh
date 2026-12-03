@@ -2437,9 +2437,6 @@ textarea:focus-visible {
 .profile-preference-item strong,.profile-preference-item small { display:block }
 .profile-preference-item strong { color:var(--text); font-size:11px }
 .profile-preference-item small { margin-top:4px; color:var(--muted); font-size:9px }
-.profile-demo-note { display:flex; gap:10px; padding:13px; border:1px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--muted) }
-.profile-demo-note span { color:var(--blue); font-size:15px }
-.profile-demo-note p { margin:0; font-size:10px; line-height:1.65 }
 .profile-form { display:grid; grid-template-columns:1fr 1fr; gap:15px 18px; margin-top:8px }
 .profile-form label { display:flex; flex-direction:column; gap:7px; color:var(--muted); font-size:10px; font-weight:650 }
 .profile-form input,.profile-form textarea { width:100%; box-sizing:border-box; padding:11px 12px; border:1px solid var(--line); border-radius:7px; outline:none; background:var(--panel2); color:var(--text); font:inherit; font-size:11px; transition:border-color .2s ease,box-shadow .2s ease }
@@ -2456,7 +2453,6 @@ textarea:focus-visible {
 @media (max-width:900px) {
   .profile-content-grid { grid-template-columns:1fr }
   .profile-side-column { grid-template-columns:1fr 1fr }
-  .profile-demo-note { grid-column:1/-1 }
 }
 @media (max-width:620px) {
   .profile-page-heading { align-items:flex-start; flex-direction:column; gap:15px }
@@ -2469,4 +2465,72 @@ textarea:focus-visible {
   .profile-info-list,.profile-form { grid-template-columns:1fr }
   .profile-info-list .profile-about-row,.profile-form .profile-bio-field,.profile-form .profile-avatar-upload { grid-column:auto }
   .profile-details-card,.profile-stats-card,.profile-preferences-card { padding:16px }
+}
+
+
+/* Profile page motion polish */
+@keyframes profile-rise-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes profile-avatar-glow {
+  0%, 100% { box-shadow: 0 10px 28px #477ce933, 0 0 0 0 #6c9cff00; }
+  50% { box-shadow: 0 14px 34px #477ce955, 0 0 0 7px #6c9cff12; }
+}
+.profile-page-heading {
+  animation: profile-rise-in .55s cubic-bezier(.2,.75,.25,1) both;
+}
+.profile-hero {
+  position: relative;
+  overflow: hidden;
+  animation: profile-rise-in .65s .08s cubic-bezier(.2,.75,.25,1) both;
+}
+.profile-hero::after {
+  content: "";
+  position: absolute;
+  inset: -80% auto -80% -35%;
+  width: 28%;
+  transform: rotate(22deg) translateX(-220%);
+  background: linear-gradient(90deg, transparent, #ffffff12, transparent);
+  animation: profile-sheen 1.25s .45s ease-out both;
+  pointer-events: none;
+}
+@keyframes profile-sheen {
+  to { transform: rotate(22deg) translateX(650%); }
+}
+.profile-avatar-large {
+  animation: profile-avatar-glow 3.8s 1s ease-in-out infinite;
+  transition: transform .35s cubic-bezier(.2,.75,.25,1);
+}
+.profile-avatar-large:hover { transform: translateY(-4px) rotate(-3deg) scale(1.035); }
+.profile-details-card {
+  animation: profile-rise-in .65s .16s cubic-bezier(.2,.75,.25,1) both;
+}
+.profile-side-column > .content-card {
+  animation: profile-rise-in .65s .24s cubic-bezier(.2,.75,.25,1) both;
+}
+.profile-side-column > .content-card:nth-child(2) { animation-delay: .34s; }
+.profile-details-card,.profile-stats-card,.profile-preferences-card {
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.profile-details-card:hover,.profile-stats-card:hover,.profile-preferences-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 34px #00000012;
+}
+.profile-info-list > div {
+  animation: profile-rise-in .45s both;
+}
+.profile-info-list > div:nth-child(1) { animation-delay: .22s; }
+.profile-info-list > div:nth-child(2) { animation-delay: .27s; }
+.profile-info-list > div:nth-child(3) { animation-delay: .32s; }
+.profile-info-list > div:nth-child(4) { animation-delay: .37s; }
+.profile-info-list > div:nth-child(5) { animation-delay: .42s; }
+.profile-info-list > div:nth-child(6) { animation-delay: .47s; }
+@media (prefers-reduced-motion: reduce) {
+  .profile-page-heading,.profile-hero,.profile-details-card,
+  .profile-side-column > .content-card,.profile-info-list > div,
+  .profile-avatar-large,.profile-hero::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
