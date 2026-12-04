@@ -424,7 +424,7 @@ function App() {
         <div className="sidebar-bottom"><button className="nav-item" onClick={() => setShowSettings(true)}><Icon>⚙</Icon> Settings</button><button className="profile profile-trigger" type="button" onClick={() => setPage('profile')}><div className="avatar">{profile.avatar ? <img src={profile.avatar} alt="" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</div><div><strong>{profile.fullName || 'Your name'}</strong><small>@{profile.username || 'username'}</small></div><span className="more">•••</span></button></div>
       </aside>
 
-      <main className="main-area">
+      <main className={`main-area ${page === 'editor' ? 'editor-page' : ''}`}>
         <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="top-actions"><div className="connection"><span className="status-dot"/> All systems operational</div><button className="icon-button theme-toggle" type="button" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-pressed={theme === 'light'} onClick={toggleTheme}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span></button><button className="icon-button" title="Settings" onClick={() => setShowSettings(true)}>⚙</button><button className="avatar small-avatar avatar-button" type="button" title="Open profile" onClick={() => setPage('profile')}>{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</button></div></header>
 
         {page === 'editor' && <>
