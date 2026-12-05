@@ -5,17 +5,25 @@ const initialCode = {
   javascript: `// Welcome to PolyglotMesh\n// Write JavaScript and press Run\n\nconst message = "Hello from JavaScript!";\nconsole.log(message);\nconsole.log(10 + 20);`,
   python: `# Welcome to PolyglotMesh\n# Write Python and press Run\n\nmessage = "Hello from Python!"\nprint(message)\nprint(10 + 20)`,
   java: `// Welcome to PolyglotMesh\n// Write Java and press Run\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello from Java!");\n        System.out.println(10 + 20);\n    }\n}`,
+  c: `// Welcome to PolyglotMesh\n// Write C code here\n\n#include <stdio.h>\n\nint main(void) {\n    printf("Hello from C!\\n");\n    printf("%d\\n", 10 + 20);\n    return 0;\n}`,
+  cpp: `// Welcome to PolyglotMesh\n// Write C++ code here\n\n#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello from C++!" << endl;\n    cout << 10 + 20 << endl;\n    return 0;\n}`,
+  csharp: `// Welcome to PolyglotMesh\n// Write C# code here\n\nusing System;\n\nclass Program {\n    static void Main() {\n        Console.WriteLine("Hello from C#!");\n        Console.WriteLine(10 + 20);\n    }\n}`,
+  typescript: `// Welcome to PolyglotMesh\n// Write TypeScript code here\n\nconst message: string = "Hello from TypeScript!";\nconsole.log(message);\nconsole.log(10 + 20);`,
 }
 
 const languageMeta = {
-  javascript: { label: 'JavaScript', ext: 'js', color: '#e9bd4b' },
-  python: { label: 'Python', ext: 'py', color: '#5c9fe6' },
-  java: { label: 'Java', ext: 'java', color: '#e58b58' },
+  javascript: { label: 'JavaScript', ext: 'js', color: '#e9bd4b', short: 'JS' },
+  python: { label: 'Python', ext: 'py', color: '#5c9fe6', short: 'PY' },
+  java: { label: 'Java', ext: 'java', color: '#e58b58', short: 'J' },
+  c: { label: 'C', ext: 'c', color: '#659ad2', short: 'C' },
+  cpp: { label: 'C++', ext: 'cpp', color: '#659ad2', short: 'C++' },
+  csharp: { label: 'C#', ext: 'cs', color: '#9b75d7', short: 'C#' },
+  typescript: { label: 'TypeScript', ext: 'ts', color: '#3178c6', short: 'TS' },
 }
 
 const navGroups = [
   { title: 'WORKSPACE', items: [{ id: 'editor', icon: '⌘', label: 'Code Editor' }, { id: 'dashboard', icon: '▦', label: 'Overview' }, { id: 'history', icon: '◷', label: 'Execution History' }] },
-  { title: 'INSIGHTS', items: [{ id: 'metrics', icon: '▥', label: 'Performance Metrics' }] },
+  { title: 'INSIGHTS', items: [{ id: 'metrics', icon: '▥', label: 'Performance Metrics' }, { id: 'profile', icon: '◉', label: 'My Profile' }] },
 ]
 
 function Icon({ children, className = '' }) { return <span aria-hidden="true" className={`icon ${className}`}>{children}</span> }
@@ -117,6 +125,16 @@ function App() {
     }
   })
   const [showSettings, setShowSettings] = useState(false)
+  const [profile, setProfile] = useState(() => {
+    const fallback = { fullName: 'Ganesh Yendluri', username: 'ganesh-yendluri', email: '', bio: 'Developer exploring multi-language programming with PolyglotMesh.', location: '', website: '', avatar: '' }
+    try {
+      return { ...fallback, ...JSON.parse(window.localStorage.getItem('polyglotmesh-user-profile') || '{}') }
+    } catch {
+      return fallback
+    }
+  })
+  const [profileDraft, setProfileDraft] = useState(profile)
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [projectName, setProjectName] = useState('untitled-project')
   const [toast, setToast] = useState('')
   const [expandedFolders, setExpandedFolders] = useState(['folder-root'])
@@ -158,6 +176,14 @@ function App() {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('polyglotmesh-user-profile', JSON.stringify(profile))
+    } catch {
+      // Profile remains editable for this session if browser storage is unavailable.
+    }
+  }, [profile])
+
   function toggleTheme() {
     setTheme((currentTheme) => currentTheme === 'dark' ? 'light' : 'dark')
   }
@@ -167,7 +193,7 @@ function App() {
   const averageTime = runs.length ? (runs.reduce((sum, run) => sum + run.time, 0) / runs.length).toFixed(2) : '0.00'
   const successRate = runs.length ? Math.round((runs.filter((run) => run.status === 'Success').length / runs.length) * 100) : 100
 
-  const pageTitle = useMemo(() => ({ editor: 'Code Editor', dashboard: 'Overview', history: 'Execution History', metrics: 'Performance Metrics' }[page]), [page])
+  const pageTitle = useMemo(() => ({ editor: 'Code Editor', dashboard: 'Overview', history: 'Execution History', metrics: 'Performance Metrics', profile: 'My Profile' }[page]), [page])
 
   function notify(message) {
     setToast(message)
@@ -195,9 +221,9 @@ function App() {
     if (!name?.trim()) return
     const trimmedName = name.trim()
     const extension = trimmedName.split('.').pop().toLowerCase()
-    const languageForFile = extension === 'py' ? 'python' : extension === 'java' ? 'java' : extension === 'js' ? 'javascript' : null
+    const languageForFile = ({ py: 'python', java: 'java', js: 'javascript', c: 'c', cpp: 'cpp', cs: 'csharp', ts: 'typescript' })[extension] || null
     if (!languageForFile) {
-      notify('Use a .js, .py or .java file extension')
+      notify('Use a supported file extension: .js, .py, .java, .c, .cpp, .cs or .ts')
       return
     }
     const file = {
@@ -300,7 +326,7 @@ function App() {
         {files.map((file) => (
           <div className={`file-tree-row file-row ${activeFileId === file.id ? 'selected' : ''}`} style={{ '--tree-depth': depth }} key={file.id}>
             <button className="file-tree-main" onClick={() => openProjectFile(file)} title={`Open ${file.name}`}>
-              <span className={`tree-file-icon ${file.language}`} aria-hidden="true">{file.language === 'python' ? 'PY' : file.language === 'java' ? 'J' : 'JS'}</span>
+              <span className={`tree-file-icon ${file.language}`} aria-hidden="true">{languageMeta[file.language]?.short || 'FILE'}</span>
               <span className="tree-item-name">{file.name}</span>
             </button>
             <div className="file-tree-actions">
@@ -338,7 +364,7 @@ function App() {
             try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
           } else lines.push(value)
         })
-      } else {
+      } else if (language === 'java') {
         const strings = [...code.matchAll(/System\.out\.println\((.*?)\)/g)]
         strings.forEach((match) => {
           const value = match[1].trim()
@@ -347,6 +373,10 @@ function App() {
             try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
           } else lines.push(value)
         })
+      } else {
+        setOutput([`${currentMeta.label} is selected. Connect its compiler/runtime endpoint to enable execution. The editor and file support are ready.`])
+        setRunState('idle')
+        return
       }
       const time = Number((Math.random() * 7 + 2).toFixed(2))
       const result = lines.length ? lines : ['Program finished with no captured output.']
@@ -391,11 +421,11 @@ function App() {
             <p className="my-files-note"><span className="storage-status-dot" /> Saved in this browser</p>
           </section>
         </div>
-        <div className="sidebar-bottom"><button className="nav-item" onClick={() => setShowSettings(true)}><Icon>⚙</Icon> Settings</button><div className="profile"><div className="avatar">G</div><div><strong>Developer</strong><small>Local workspace</small></div><span className="more">•••</span></div></div>
+        <div className="sidebar-bottom"><button className="nav-item" onClick={() => setShowSettings(true)}><Icon>⚙</Icon> Settings</button><button className="profile profile-trigger" type="button" onClick={() => setPage('profile')}><div className="avatar">{profile.avatar ? <img src={profile.avatar} alt="" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</div><div><strong>{profile.fullName || 'Your name'}</strong><small>@{profile.username || 'username'}</small></div><span className="more">•••</span></button></div>
       </aside>
 
-      <main className="main-area">
-        <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="top-actions"><div className="connection"><span className="status-dot"/> All systems operational</div><button className="icon-button theme-toggle" type="button" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-pressed={theme === 'light'} onClick={toggleTheme}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span></button><button className="icon-button" title="Settings" onClick={() => setShowSettings(true)}>⚙</button><div className="avatar small-avatar">G</div></div></header>
+      <main className={`main-area ${page === 'editor' ? 'editor-page' : ''}`}>
+        <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{pageTitle}</strong></div><div className="top-actions"><div className="connection"><span className="status-dot"/> All systems operational</div><button className="icon-button theme-toggle" type="button" title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} aria-pressed={theme === 'light'} onClick={toggleTheme}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span></button><button className="icon-button" title="Settings" onClick={() => setShowSettings(true)}>⚙</button><button className="avatar small-avatar avatar-button" type="button" title="Open profile" onClick={() => setPage('profile')}>{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</button></div></header>
 
         {page === 'editor' && <>
           <section className="page-heading editor-heading"><div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h1>Code Editor</h1><p>Write, run and inspect programs across multiple languages.</p></div><div className="heading-actions"><span className="autosave"><span className="status-dot"/> All changes saved</span><button className="secondary-button" onClick={() => notify('Share link copied (demo)')}>↗ Share</button></div></section>
@@ -420,11 +450,27 @@ function App() {
           <section className="bottom-stats"><div className="stat-card"><span className="stat-icon blue">◷</span><div><small>Last execution</small><strong>{runs[0] ? `${runs[0].time} ms` : '—'}</strong></div></div><div className="stat-card"><span className="stat-icon purple">▣</span><div><small>Memory used</small><strong>{runs.length ? '24.8 MB' : '—'}</strong></div></div><div className="stat-card"><span className="stat-icon green">✓</span><div><small>Execution status</small><strong>{runState === 'success' ? 'Successful' : runState === 'running' ? 'Running' : 'Waiting'}</strong></div></div><div className="stat-card"><span className="stat-icon amber">⌁</span><div><small>Runtime</small><strong>Runtime preview</strong></div></div></section>
         </>}
 
-        {page === 'dashboard' && <><section className="page-heading"><div><div className="eyebrow">WORKSPACE SUMMARY</div><h1>Overview</h1><p>Welcome back. Here's what's happening in your workspace.</p></div><button className="run-button" onClick={() => setPage('editor')}>Open Editor →</button></section><div className="dashboard-grid"><div className="overview-card accent-card"><div className="card-kicker">ACTIVE WORKSPACE</div><h2>{projectName}</h2><p>Your multi-language development environment is ready.</p><div className="language-pills">{Object.keys(languageMeta).map((key) => <span key={key}><i style={{ background: languageMeta[key].color }}/>{languageMeta[key].label}</span>)}</div><button className="light-button" onClick={() => setPage('editor')}>Continue coding →</button></div><div className="metric-tile"><small>Total executions</small><strong>{executionCount}</strong><span>Across all languages</span></div><div className="metric-tile"><small>Average execution</small><strong>{averageTime} <em>ms</em></strong><span>Runtime duration</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Successful runs</span></div><div className="content-card recent-card"><div className="card-header"><h3>Recent executions</h3><button onClick={() => setPage('history')}>View history →</button></div>{runs.length ? runs.slice(0, 5).map((run) => <div className="history-row" key={run.id}><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span><div><strong>{run.language} execution</strong><small>{run.date}</small></div><span className="success-tag">{run.status}</span><b>{run.time} ms</b></div>) : <div className="empty-state"><span>⌘</span><strong>No executions yet</strong><small>Run your first program in the Code Editor.</small><button className="secondary-button" onClick={() => setPage('editor')}>Open editor</button></div>}</div><div className="content-card runtime-overview"><div className="card-header"><h3>Runtime environment</h3><span className="ready-pill">● Ready</span></div><div className="runtime-detail"><span>Execution engine</span><strong>GraalVM Polyglot</strong></div><div className="runtime-detail"><span>Execution isolation</span><strong>Backend integration pending</strong></div><div className="runtime-detail"><span>Supported interfaces</span><strong>3 languages</strong></div><small className="muted-note">Runtime details shown here are illustrative until connected to the backend.</small></div></div></>}
+        {page === 'dashboard' && <><section className="page-heading dashboard-heading"><div><div className="eyebrow">WORKSPACE SUMMARY</div><h1>Overview</h1><p>Welcome back. Here's what's happening in your workspace.</p></div><button className="run-button" onClick={() => setPage('editor')}>Open Editor →</button></section><div className="dashboard-grid overview-animated-grid"><div className="overview-card accent-card"><div className="card-kicker">ACTIVE WORKSPACE</div><h2>{projectName}</h2><p>Your multi-language development environment is ready.</p><div className="language-pills">{Object.keys(languageMeta).map((key) => <span key={key}><i style={{ background: languageMeta[key].color }}/>{languageMeta[key].label}</span>)}</div><button className="light-button" onClick={() => setPage('editor')}>Continue coding →</button></div><div className="metric-tile"><small>Total executions</small><strong>{executionCount}</strong><span>Across all languages</span></div><div className="metric-tile"><small>Average execution</small><strong>{averageTime} <em>ms</em></strong><span>Runtime duration</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Successful runs</span></div><div className="content-card recent-card"><div className="card-header"><h3>Recent executions</h3><button onClick={() => setPage('history')}>View history →</button></div>{runs.length ? runs.slice(0, 5).map((run) => <div className="history-row" key={run.id}><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span><div><strong>{run.language} execution</strong><small>{run.date}</small></div><span className="success-tag">{run.status}</span><b>{run.time} ms</b></div>) : <div className="empty-state"><span>⌘</span><strong>No executions yet</strong><small>Run your first program in the Code Editor.</small><button className="secondary-button" onClick={() => setPage('editor')}>Open editor</button></div>}</div><div className="content-card runtime-overview"><div className="card-header"><h3>Runtime environment</h3><span className="ready-pill">● Ready</span></div><div className="runtime-detail"><span>Execution engine</span><strong>GraalVM Polyglot</strong></div><div className="runtime-detail"><span>Execution isolation</span><strong>Backend integration pending</strong></div><div className="runtime-detail"><span>Supported interfaces</span><strong>7 languages</strong></div><small className="muted-note">Runtime details shown here are illustrative until connected to the backend.</small></div></div></>}
 
         {page === 'history' && <><section className="page-heading"><div><div className="eyebrow">ACTIVITY</div><h1>Execution History</h1><p>Review recent program runs in this workspace.</p></div><button className="secondary-button" onClick={() => { setRuns([]); notify('Local history cleared') }}>Clear history</button></section><section className="content-card table-card"><div className="table-head"><h3>Recent runs</h3><span>{runs.length} executions</span></div>{runs.length ? <table><thead><tr><th>LANGUAGE</th><th>DATE / TIME</th><th>DURATION</th><th>STATUS</th></tr></thead><tbody>{runs.map((run) => <tr key={run.id}><td><span className="history-language">{run.language.slice(0, 2).toUpperCase()}</span>{run.language}</td><td>{run.date}</td><td>{run.time} ms</td><td><span className="success-tag">{run.status}</span></td></tr>)}</tbody></table> : <div className="empty-state"><span>◷</span><strong>No execution history</strong><small>Your completed code runs will appear here.</small><button className="secondary-button" onClick={() => setPage('editor')}>Go to editor</button></div>}</section></>}
 
         {page === 'metrics' && <><section className="page-heading"><div><div className="eyebrow">RUNTIME OBSERVABILITY</div><h1>Performance Metrics</h1><p>Inspect execution duration, memory and runtime health.</p></div><span className="demo-label">DEMO DATA</span></section><div className="metric-summary"><div className="metric-tile"><small>Executions</small><strong>{executionCount}</strong><span>Current session</span></div><div className="metric-tile"><small>Average duration</small><strong>{averageTime} <em>ms</em></strong><span>Across recorded runs</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Current session</span></div><div className="metric-tile"><small>Peak memory</small><strong>{runs.length ? '24.8' : '—'} <em>MB</em></strong><span>Illustrative measurement</span></div></div><div className="content-card chart-card"><div className="card-header"><div><h3>Execution performance</h3><small className="muted-note">Recent local runs · illustrative chart</small></div><span className="chart-legend"><i/> Duration (ms)</span></div><div className="chart-area"><div className="chart-y"><span>10 ms</span><span>7.5 ms</span><span>5 ms</span><span>2.5 ms</span><span>0</span></div><div className="chart-plot"><div className="chart-gridlines"><i/><i/><i/><i/><i/></div><div className="bars">{(runs.length ? runs.slice(0, 8).reverse() : [{ time: 3.2 }, { time: 5.8 }, { time: 4.1 }, { time: 7.2 }, { time: 3.9 }]).map((run, i) => <div className="bar-column" key={i}><div className="bar" style={{ height: `${Math.min(run.time * 10, 95)}%` }} /><small>{runs.length ? `Run ${i + 1}` : `Sample ${i + 1}`}</small></div>)}</div></div></div><p className="chart-footnote">Connect the backend metrics API to replace these illustrative values with actual GraalVM measurements.</p></div></>}
+        {page === 'profile' && <>
+          <section className="page-heading profile-page-heading"><div><div className="eyebrow">ACCOUNT</div><h1>My Profile</h1><p>Manage your public developer information and workspace identity.</p></div>{!isEditingProfile ? <button className="run-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(true) }}>✎ Edit profile</button> : <div className="profile-heading-actions"><button className="secondary-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(false) }}>Cancel</button><button className="run-button" onClick={() => { setProfile({ ...profileDraft, fullName: profileDraft.fullName.trim(), username: profileDraft.username.trim().replace(/^@/, '') }); setIsEditingProfile(false); notify('Profile saved on this device') }}>Save changes</button></div>}</section>
+          <section className="profile-hero content-card"><div className="profile-avatar-large">{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</div><div className="profile-hero-copy"><span className="profile-status"><i/> LOCAL DEVELOPER PROFILE</span><h2>{profile.fullName || 'Your name'}</h2><p>@{profile.username || 'username'}{profile.email ? ` · ${profile.email}` : ''}</p><span className="profile-member-note">PolyglotMesh workspace member</span></div><div className="profile-hero-stat"><strong>{executionCount}</strong><span>Executions this session</span></div></section>
+          <div className="profile-content-grid"><section className="content-card profile-details-card"><div className="card-header"><div><h3>Personal information</h3><small className="muted-note">Your developer identity</small></div><span className="profile-lock-label">{isEditingProfile ? 'EDITING' : 'LOCAL'}</span></div>
+            {isEditingProfile ? <div className="profile-form">
+              <label>Full name<input value={profileDraft.fullName} onChange={(e) => setProfileDraft({ ...profileDraft, fullName: e.target.value })} placeholder="Enter your full name" /></label>
+              <label>Username<input value={profileDraft.username} onChange={(e) => setProfileDraft({ ...profileDraft, username: e.target.value })} placeholder="your-username" /></label>
+              <label>Email address<input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft({ ...profileDraft, email: e.target.value })} placeholder="you@example.com" /></label>
+              <label>Location<input value={profileDraft.location} onChange={(e) => setProfileDraft({ ...profileDraft, location: e.target.value })} placeholder="City, Country" /></label>
+              <label>Website<input value={profileDraft.website} onChange={(e) => setProfileDraft({ ...profileDraft, website: e.target.value })} placeholder="https://your-portfolio.com" /></label>
+              <label className="profile-bio-field">About me<textarea rows="4" maxLength="240" value={profileDraft.bio} onChange={(e) => setProfileDraft({ ...profileDraft, bio: e.target.value })} placeholder="Tell other developers about yourself" /><small>{profileDraft.bio.length}/240 characters</small></label>
+              <label className="profile-avatar-upload">Profile picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 2 * 1024 * 1024) { notify('Choose an image smaller than 2 MB'); e.target.value = ''; return } const reader = new FileReader(); reader.onload = () => setProfileDraft((current) => ({ ...current, avatar: String(reader.result) })); reader.readAsDataURL(file) }} /><small>PNG, JPG or WebP · up to 2 MB</small></label>
+              {profileDraft.avatar && <button className="remove-avatar-button" type="button" onClick={() => setProfileDraft({ ...profileDraft, avatar: '' })}>Remove profile picture</button>}
+            </div> : <div className="profile-info-list"><div><span>Full name</span><strong>{profile.fullName || 'Not added'}</strong></div><div><span>Username</span><strong>@{profile.username || 'Not added'}</strong></div><div><span>Email address</span><strong>{profile.email || 'Not added'}</strong></div><div><span>Location</span><strong>{profile.location || 'Not added'}</strong></div><div><span>Website</span><strong>{profile.website || 'Not added'}</strong></div><div className="profile-about-row"><span>About me</span><p>{profile.bio || 'No bio added yet.'}</p></div></div>}
+          </section><aside className="profile-side-column"><section className="content-card profile-stats-card"><div className="card-header"><h3>Workspace activity</h3></div><div className="profile-stat-row"><span>Code executions</span><strong>{executionCount}</strong></div><div className="profile-stat-row"><span>Languages available</span><strong>7</strong></div><div className="profile-stat-row"><span>Successful runs</span><strong>{runs.filter((run) => run.status === 'Success').length}</strong></div><div className="profile-stat-row"><span>Appearance</span><strong>{theme === 'dark' ? 'Dark' : 'Light'} mode</strong></div></section><section className="content-card profile-preferences-card"><div className="card-header"><h3>Quick preferences</h3></div><div className="profile-preference-item"><div><strong>Workspace theme</strong><small>Choose your editor appearance</small></div><button className="secondary-button compact" onClick={toggleTheme}>{theme === 'dark' ? '☀ Light' : '☾ Dark'}</button></div><div className="profile-preference-item"><div><strong>Workspace settings</strong><small>Manage project and preferences</small></div><button className="secondary-button compact" onClick={() => setShowSettings(true)}>Open</button></div></section></aside></div>
+        </>}
 
       </main>
 
