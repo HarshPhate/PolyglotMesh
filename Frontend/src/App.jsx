@@ -200,6 +200,44 @@ function App() {
     window.setTimeout(() => setToast(''), 2200)
   }
 
+  function handleSaveProfile() {
+    const fullName = profileDraft.fullName.trim()
+    const username = profileDraft.username.trim().replace(/^@+/, '')
+    const email = profileDraft.email.trim()
+    const website = profileDraft.website.trim()
+
+    if (!fullName) {
+      notify('Please enter your full name')
+      return
+    }
+    if (!username) {
+      notify('Please enter a username')
+      return
+    }
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      notify('Please enter a valid email address')
+      return
+    }
+    if (website && !/^https?:\\/\\//i.test(website)) {
+      notify('Website must start with http:// or https://')
+      return
+    }
+
+    const updatedProfile = {
+      ...profileDraft,
+      fullName,
+      username,
+      email,
+      location: profileDraft.location.trim(),
+      website,
+      bio: profileDraft.bio.trim(),
+    }
+    setProfile(updatedProfile)
+    setProfileDraft(updatedProfile)
+    setIsEditingProfile(false)
+    notify('Profile saved successfully')
+  }
+
   function toggleFolder(folderId) {
     setExpandedFolders((current) => current.includes(folderId)
       ? current.filter((id) => id !== folderId)
@@ -456,15 +494,15 @@ function App() {
 
         {page === 'metrics' && <><section className="page-heading metrics-page-heading"><div><div className="eyebrow">RUNTIME OBSERVABILITY</div><h1>Performance Metrics</h1><p>Inspect execution duration, memory and runtime health.</p></div><span className="demo-label">DEMO DATA</span></section><div className="metric-summary metrics-summary-grid"><div className="metric-tile"><small>Executions</small><strong>{executionCount}</strong><span>Current session</span></div><div className="metric-tile"><small>Average duration</small><strong>{averageTime} <em>ms</em></strong><span>Across recorded runs</span></div><div className="metric-tile"><small>Success rate</small><strong>{successRate}%</strong><span>Current session</span></div><div className="metric-tile"><small>Peak memory</small><strong>{runs.length ? '24.8' : '—'} <em>MB</em></strong><span>Illustrative measurement</span></div></div><div className="content-card chart-card metrics-chart-card"><div className="card-header"><div><h3>Execution performance</h3><small className="muted-note">Recent local runs · illustrative chart</small></div><span className="chart-legend"><i/> Duration (ms)</span></div><div className="chart-area"><div className="chart-y"><span>10 ms</span><span>7.5 ms</span><span>5 ms</span><span>2.5 ms</span><span>0</span></div><div className="chart-plot"><div className="chart-gridlines"><i/><i/><i/><i/><i/></div><div className="bars">{(runs.length ? runs.slice(0, 8).reverse() : [{ time: 3.2 }, { time: 5.8 }, { time: 4.1 }, { time: 7.2 }, { time: 3.9 }]).map((run, i) => <div className="bar-column" key={i}><div className="bar" style={{ height: `${Math.min(run.time * 10, 95)}%` }} /><small>{runs.length ? `Run ${i + 1}` : `Sample ${i + 1}`}</small></div>)}</div></div></div><p className="chart-footnote">Connect the backend metrics API to replace these illustrative values with actual GraalVM measurements.</p></div></>}
         {page === 'profile' && <>
-          <section className="page-heading profile-page-heading"><div><div className="eyebrow">ACCOUNT</div><h1>My Profile</h1><p>Manage your public developer information and workspace identity.</p></div>{!isEditingProfile ? <button className="run-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(true) }}>✎ Edit profile</button> : <div className="profile-heading-actions"><button className="secondary-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(false) }}>Cancel</button><button className="run-button" onClick={() => { setProfile({ ...profileDraft, fullName: profileDraft.fullName.trim(), username: profileDraft.username.trim().replace(/^@/, '') }); setIsEditingProfile(false); notify('Profile saved on this device') }}>Save changes</button></div>}</section>
+          <section className="page-heading profile-page-heading"><div><div className="eyebrow">ACCOUNT</div><h1>My Profile</h1><p>Manage your public developer information and workspace identity.</p></div>{!isEditingProfile ? <button className="run-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(true) }}>✎ Edit profile</button> : <div className="profile-heading-actions"><button className="secondary-button" onClick={() => { setProfileDraft(profile); setIsEditingProfile(false) }}>Cancel</button><button className="run-button" onClick={handleSaveProfile}>Save changes</button></div>}</section>
           <section className="profile-hero content-card"><div className="profile-avatar-large">{profile.avatar ? <img src={profile.avatar} alt="Profile" /> : (profile.fullName.trim()[0] || 'G').toUpperCase()}</div><div className="profile-hero-copy"><span className="profile-status"><i/> LOCAL DEVELOPER PROFILE</span><h2>{profile.fullName || 'Your name'}</h2><p>@{profile.username || 'username'}{profile.email ? ` · ${profile.email}` : ''}</p><span className="profile-member-note">PolyglotMesh workspace member</span></div><div className="profile-hero-stat"><strong>{executionCount}</strong><span>Executions this session</span></div></section>
           <div className="profile-content-grid"><section className="content-card profile-details-card"><div className="card-header"><div><h3>Personal information</h3><small className="muted-note">Your developer identity</small></div><span className="profile-lock-label">{isEditingProfile ? 'EDITING' : 'LOCAL'}</span></div>
             {isEditingProfile ? <div className="profile-form">
-              <label>Full name<input value={profileDraft.fullName} onChange={(e) => setProfileDraft({ ...profileDraft, fullName: e.target.value })} placeholder="Enter your full name" /></label>
-              <label>Username<input value={profileDraft.username} onChange={(e) => setProfileDraft({ ...profileDraft, username: e.target.value })} placeholder="your-username" /></label>
-              <label>Email address<input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft({ ...profileDraft, email: e.target.value })} placeholder="you@example.com" /></label>
-              <label>Location<input value={profileDraft.location} onChange={(e) => setProfileDraft({ ...profileDraft, location: e.target.value })} placeholder="City, Country" /></label>
-              <label>Website<input value={profileDraft.website} onChange={(e) => setProfileDraft({ ...profileDraft, website: e.target.value })} placeholder="https://your-portfolio.com" /></label>
+              <label>Full name<input value={profileDraft.fullName} required maxLength={80} autoComplete="name" onChange={(e) => setProfileDraft({ ...profileDraft, fullName: e.target.value })} placeholder="Enter your full name" /></label>
+              <label>Username<input value={profileDraft.username} required maxLength={30} autoComplete="username" onChange={(e) => setProfileDraft({ ...profileDraft, username: e.target.value })} placeholder="your-username" /></label>
+              <label>Email address<input type="email" value={profileDraft.email} maxLength={120} autoComplete="email" onChange={(e) => setProfileDraft({ ...profileDraft, email: e.target.value })} placeholder="you@example.com" /></label>
+              <label>Location<input value={profileDraft.location} maxLength={100} autoComplete="address-level2" onChange={(e) => setProfileDraft({ ...profileDraft, location: e.target.value })} placeholder="City, Country" /></label>
+              <label>Website<input value={profileDraft.website} maxLength={200} autoComplete="url" onChange={(e) => setProfileDraft({ ...profileDraft, website: e.target.value })} placeholder="https://your-portfolio.com" /></label>
               <label className="profile-bio-field">About me<textarea rows="4" maxLength="240" value={profileDraft.bio} onChange={(e) => setProfileDraft({ ...profileDraft, bio: e.target.value })} placeholder="Tell other developers about yourself" /><small>{profileDraft.bio.length}/240 characters</small></label>
               <label className="profile-avatar-upload">Profile picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 2 * 1024 * 1024) { notify('Choose an image smaller than 2 MB'); e.target.value = ''; return } const reader = new FileReader(); reader.onload = () => setProfileDraft((current) => ({ ...current, avatar: String(reader.result) })); reader.readAsDataURL(file) }} /><small>PNG, JPG or WebP · up to 2 MB</small></label>
               {profileDraft.avatar && <button className="remove-avatar-button" type="button" onClick={() => setProfileDraft({ ...profileDraft, avatar: '' })}>Remove profile picture</button>}

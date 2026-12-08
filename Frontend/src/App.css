@@ -2953,3 +2953,36 @@ textarea:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Profile editing improvements */
+.profile-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.profile-form {
+  animation: profileFormEnter .28s ease both;
+}
+.profile-form label {
+  min-width: 0;
+}
+.profile-form input:hover,
+.profile-form textarea:hover {
+  border-color: var(--blue);
+}
+.profile-form input:focus-visible,
+.profile-form textarea:focus-visible,
+.profile-heading-actions button:focus-visible,
+.profile-page-heading > button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@keyframes profileFormEnter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-form { animation: none; }
+}
