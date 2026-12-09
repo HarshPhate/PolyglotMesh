@@ -218,7 +218,7 @@ function App() {
       notify('Please enter a valid email address')
       return
     }
-    if (website && !/^https?:\\/\\//i.test(website)) {
+    if (website && !website.toLowerCase().startsWith('http://') && !website.toLowerCase().startsWith('https://')) {
       notify('Website must start with http:// or https://')
       return
     }
