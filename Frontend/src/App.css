@@ -346,6 +346,10 @@
   font-size:10px
 }
 .language-toolbar {
+  /* Keep the language menu above the editor panels below it. */
+  position: relative;
+  z-index: 60;
+  overflow: visible;
   margin: 0 34px;
   min-height: 52px;
   display: flex;
@@ -439,6 +443,7 @@
 
 .language-dropdown-menu {
   position: absolute;
+  z-index: 1000;
   top: calc(100% + 8px);
   left: 0;
   width: 100%;

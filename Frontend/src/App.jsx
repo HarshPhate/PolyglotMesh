@@ -377,52 +377,73 @@ function App() {
     )
   }
 
-  function runCode() {
-    setRunState('running')
-    setActiveTab('output')
-    setOutput(['Preparing demo execution…', `Runtime: ${currentMeta.label}`, 'Executing code…'])
-    window.setTimeout(() => {
-      const code = codes[language]
-      const lines = []
-      if (language === 'python') {
-        const matches = [...code.matchAll(/print\((.*?)\)/g)]
-        matches.forEach((match) => {
-          const value = match[1].trim()
-          if (/^['"].*['"]$/.test(value)) lines.push(value.slice(1, -1))
-          else if (/^\d+\s*[+*-]\s*\d+$/.test(value)) {
-            try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
-          } else lines.push(value)
-        })
-      } else if (language === 'javascript') {
-        const logs = [...code.matchAll(/console\.log\((.*?)\)/g)]
-        logs.forEach((match) => {
-          const value = match[1].trim()
-          if (/^['"].*['"]$/.test(value)) lines.push(value.slice(1, -1))
-          else if (/^\d+\s*[+*-]\s*\d+$/.test(value)) {
-            try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
-          } else lines.push(value)
-        })
-      } else if (language === 'java') {
-        const strings = [...code.matchAll(/System\.out\.println\((.*?)\)/g)]
-        strings.forEach((match) => {
-          const value = match[1].trim()
-          if (/^['"].*['"]$/.test(value)) lines.push(value.slice(1, -1))
-          else if (/^\d+\s*[+*-]\s*\d+$/.test(value)) {
-            try { lines.push(String(Function(`return ${value}`)())) } catch { lines.push(value) }
-          } else lines.push(value)
-        })
-      } else {
-        setOutput([`${currentMeta.label} is selected. Connect its compiler/runtime endpoint to enable execution. The editor and file support are ready.`])
-        setRunState('idle')
-        return
-      }
-      const time = Number((Math.random() * 7 + 2).toFixed(2))
-      const result = lines.length ? lines : ['Program finished with no captured output.']
-      setOutput(['Execution completed successfully.', '', ...result, '', `Process finished · ${time} ms`])
-      setRuns((old) => [{ id: Date.now(), language: currentMeta.label, time, status: 'Success', date: new Date().toLocaleTimeString() }, ...old])
-      setRunState('success')
-    }, 650)
+
+async function runCode() {
+  setRunState('running')
+  setActiveTab('output')
+  setOutput([
+    'Connecting to PolyglotMesh backend...',
+    `Runtime: ${currentMeta.label}`,
+    'Executing code...'
+  ])
+
+  const code = codes[language]
+
+  try {
+    const response = await fetch('http://localhost:8080/api/execution/run', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        language: language === 'javascript' ? 'js' : language,
+        code: code
+      })
+    })
+
+    if (!response.ok) {
+      throw new Error(`Backend error: HTTP ${response.status}`)
+    }
+
+    const data = await response.json()
+
+    const time = data.executionTimeMs ?? 0
+    const result = data.output || data.error || 'Program finished with no output.'
+
+    setOutput([
+      data.success ? 'Execution completed successfully.' : 'Execution failed.',
+      '',
+      ...String(result).split('\n'),
+      '',
+      `Process finished · ${time} ms`
+    ])
+
+    setRuns((old) => [
+      {
+        id: Date.now(),
+        language: currentMeta.label,
+        time,
+        status: data.success ? 'Success' : 'Failed',
+        date: new Date().toLocaleTimeString()
+      },
+      ...old
+    ])
+
+    setRunState(data.success ? 'success' : 'idle')
+
+  } catch (error) {
+    setOutput([
+      'Backend execution failed.',
+      '',
+      error.message,
+      '',
+      'Please check that the backend is running on port 8080.'
+    ])
+
+    setRunState('idle')
   }
+}
+
 
   function stopCode() {
     setRunState('idle')
